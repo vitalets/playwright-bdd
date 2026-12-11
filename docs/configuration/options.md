@@ -275,7 +275,7 @@ The fixtures, count, and optional doc string parameters are allowed; the fourth 
 - **Type:** `boolean`
 - **Default:** `false`
 
-Use a word-based index to speed up step matching. For Cucumber Expressions and BDD Expressions, the index looks for a literal word of at least eight characters that appears in every matching step text. It can use words shared by all branches of an alternation, including inline choices in BDD Expressions. The matcher compares RegExp definitions and expressions without a suitable word with every step. Set the option in `defineBddConfig()` to enable indexed matching.
+Use an index to speed up step matching. A Cucumber Expression that starts with literal text is indexed by that text, so the matcher only tries it for steps that start with the same text. For other Cucumber Expressions and for BDD Expressions, the index looks for a literal word of at least eight letters, combining marks or digits, in any script, that appears in every matching step text. It can use words shared by all branches of an alternation, including inline choices in BDD Expressions. The matcher compares RegExp definitions and expressions without a literal prefix or suitable word with every step, and returns matches in registration order, as without the index. Set the option in `defineBddConfig()` to enable indexed matching.
 
 ## verbose
 
