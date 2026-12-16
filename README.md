@@ -54,7 +54,7 @@ Unlike plain Markdown docs, BDD makes the spec live and keeps it aligned with th
 
 Watch the <img src="https://cdn.simpleicons.org/youtube/FF0000" align="absmiddle" width="24" height="24" alt="YouTube"> [1-minute workflow overview](https://www.youtube.com/watch?v=hDL9j23EDNs) or read the [blog post](https://vitalets.github.io/posts/bdd-agentic-workflow/) to see agentic BDD in action. 
 
-<details><summary>Here is the typical diff to reveiw</summary>
+<details><summary>Here is the example diff to review</summary>
 
 <img width="542" height="259" alt="BDD diff" src="https://github.com/user-attachments/assets/5a6c309c-7b6c-49a4-9ec8-37fbf43a3fd0" />
 
