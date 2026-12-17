@@ -150,6 +150,7 @@ Your contributions are welcome! Please review [CONTRIBUTING.md](https://github.c
 
 ## My other Playwright tools
 
+* [playwright-presenter](https://github.com/vitalets/playwright-presenter) - Agent skill and Playwright library for recording polished demo videos of web apps.
 * [playwright-timeline-reporter](https://github.com/vitalets/playwright-timeline-reporter) - Interactive timeline report for Playwright test runs.
 * [@global-cache/playwright](https://github.com/vitalets/global-cache) - Key-value cache for sharing data between parallel workers.
 * [request-mocking-protocol](https://github.com/vitalets/request-mocking-protocol) - Mock server-side API calls in Playwright.
