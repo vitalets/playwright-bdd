@@ -67,7 +67,7 @@ const testDir = defineBddConfig({
 
 ## Source maps
 
-Source maps connect generated Playwright tests to the original `.feature` files. They improve both VS Code integration and step display in the Playwright HTML report:
+Source maps connect generated Playwright tests to the original `.feature` files. They improve both VS Code integration and step display in the Playwright HTML report. Source maps is an opt-in feature, you can enalbe it in teh config with teh `sourceMaps` flag:
 
 ```ts
 const testDir = defineBddConfig({
