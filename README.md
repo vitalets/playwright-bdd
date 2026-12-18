@@ -26,7 +26,7 @@ Run BDD tests with Playwright runner
   📚 <a href="https://vitalets.github.io/playwright-bdd/">Documentation</a>&nbsp;
   ▶️ <a href="https://github.com/vitalets/playwright-bdd-example">Example</a>&nbsp;
   📝 <a href="https://github.com/vitalets/playwright-bdd/blob/main/CHANGELOG.md">Changelog</a>
-  🔥 <a href="https://vitalets.github.io/playwright-bdd/#/release-notes/beta/v10/index">Try v10 (beta)</a>
+  🔥 <a href="https://vitalets.github.io/playwright-bdd/#/release-notes/v10">Try v10</a>
 </p>
 
 ## BDD in the Era of AI
@@ -96,7 +96,7 @@ Playwright-BDD has several unique features:
 Check out the [documentation website](https://vitalets.github.io/playwright-bdd/#/).
 
 > [!TIP]
-> **Playwright-BDD v10 is available in beta.** [Try new features →](https://vitalets.github.io/playwright-bdd/#/release-notes/beta/v10/index)
+> **Playwright-BDD v10 is out.** [Try new features →](https://vitalets.github.io/playwright-bdd/#/release-notes/v10)
 
 ## Demos
 
