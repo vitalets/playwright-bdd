@@ -3,6 +3,8 @@
 > This project follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ## [Unreleased]
+
+## [10.0.0] - 2026-12-18
 * feat: opt-in `useStepIndex` for fast step matching with large Cucumber and BDD Expression step definition sets ([#407](https://github.com/vitalets/playwright-bdd/issues/407), [#408](https://github.com/vitalets/playwright-bdd/pull/408)).
 * feat: step matching cache ([#409](https://github.com/vitalets/playwright-bdd/pull/409)).
 * breaking: reject step definition regular expressions with the global (`g`) or sticky (`y`) flag ([#409](https://github.com/vitalets/playwright-bdd/pull/409)).
@@ -349,7 +351,8 @@ Version v3 has several major updates based on the feedback.
 ## 1.2.0
 * Initial public release
 
-[unreleased]: https://github.com/vitalets/playwright-bdd/compare/v9.2.1...HEAD
+[unreleased]: https://github.com/vitalets/playwright-bdd/compare/v10.0.0...HEAD
+[10.0.0]: https://github.com/vitalets/playwright-bdd/compare/v9.2.1...v10.0.0
 [9.2.1]: https://github.com/vitalets/playwright-bdd/compare/v9.2.0...v9.2.1
 [9.2.0]: https://github.com/vitalets/playwright-bdd/compare/v9.1.0...v9.2.0
 [9.1.0]: https://github.com/vitalets/playwright-bdd/compare/v9.0.0...v9.1.0
