@@ -67,6 +67,7 @@
   - [Currents](guides/usage-with-currents.md)
   - [SauceLabs](guides/usage-with-saucelabs.md)
   - [BrowserStack](guides/usage-with-browserstack.md)
+  - [Cloudbrowser](guides/usage-with-cloudbrowser.md)
   - [TestDino](guides/usage-with-testdino.md)
   - [Endform](guides/usage-with-endform.md)
 
