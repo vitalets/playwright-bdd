@@ -12,3 +12,7 @@ Given('fecho as configurações', ({}) => {});
 Given('{int} lançamentos', ({}) => {});
 // No literal prefix and no long word: compared with every step.
 Given('{int} itens', ({}) => {});
+
+Given('set {int} for setting0001', ({}) => {});
+Given('set {int} for setting0002', ({}) => {});
+Given('set {int} for setting0003', ({}) => {});

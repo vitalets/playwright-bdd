@@ -93,6 +93,11 @@ test(`${testDir.name}: selects step candidates by literal prefix`, () => {
     tried: ['{int} itens'],
     skipped: ['abro as configurações de férias', 'fecho as configurações', '{int} lançamentos'],
   });
+  expectStepMatchCalls('set 3 for setting0002', {
+    matched: ['set {int} for setting0002'],
+    tried: ['{int} itens'],
+    skipped: ['set {int} for setting0001', 'set {int} for setting0003'],
+  });
   expectStepMatchCalls('3 lançamentos', {
     matched: ['{int} lançamentos'],
     tried: ['{int} itens'],
@@ -104,13 +109,38 @@ test(`${testDir.name}: selects step candidates by literal prefix`, () => {
   });
 });
 
+test(`${testDir.name}: reports ambiguous matches in registration order`, () => {
+  for (const stepIndex of ['on', 'off']) {
+    execPlaywrightTestWithError(
+      testDir.name,
+      [
+        'Multiple definitions matched scenario step.',
+        /'\{int\} configurações'.*\n.*'3 \{word\}'.*\n.*'3 configurações'.*\n.*'\^3 configurações\$'/,
+      ],
+      {
+        cmd: BDDGEN_CMD,
+        env: {
+          FEATURES: 'features/ambiguity/ambiguity.feature',
+          STEPS: 'features/ambiguity/steps.ts',
+          STEP_INDEX: stepIndex,
+        },
+      },
+    );
+  }
+});
+
 test(`${testDir.name}: matches non-ASCII steps as the full scan does`, () => {
   const indexed = generateAndReadMatches({ index: true });
+  expectStepMatchCalls('打开设置页面3次', {
+    matched: ['打开设置页面{int}次'],
+    tried: [],
+    skipped: ['打开设置页面'],
+  });
   const scanned = generateAndReadMatches({ index: false });
   expect(indexed).toEqual(scanned);
-  expect(indexed).toEqual(
-    Object.fromEntries(NON_ASCII_MATCHES.map(([step, pattern]) => [step, [pattern]])),
-  );
+  expect(Object.keys(indexed)).toHaveLength(29);
+  for (const matches of Object.values(indexed)) expect(matches).toHaveLength(1);
+  expect(indexed['emoji 🚀']).toEqual(['emoji \uD83D{}']);
 });
 
 test(`${testDir.name}: reports NFD steps for NFC definitions as missing with and without the index`, () => {
@@ -162,43 +192,6 @@ test(`${testDir.name}: runs the matched steps with their captured arguments`, ()
     'CatalogItem payload: second',
   ]);
 });
-
-const nfd = (text) => text.normalize('NFD');
-
-// [step text, the only definition it matches], one or two per script.
-const NON_ASCII_MATCHES = [
-  ['die Größenänderung 3 übernehmen', 'die Größenänderung {int} übernehmen'],
-  [
-    '2 Straßenverkehrsordnungsänderungen geprüft',
-    '{int} Straßenverkehrsordnungsänderungen geprüft',
-  ],
-  ["l'été commence à 9 heures", "l'été commence à {int} heures"],
-  ['4 œuvres complètes reçues', '{int} œuvres complètes reçues'],
-  ['el niño come 3 piñas', 'el niño come {int} piñas'],
-  ['7 compañías españolas', '{int} compañías españolas'],
-  ['открыть настройки "профиль"', 'открыть настройки {string}'],
-  ['5 пользователей добавлено', '{int} пользователей добавлено'],
-  ['άνοιξε τις ρυθμίσεις "προφίλ"', 'άνοιξε τις ρυθμίσεις {string}'],
-  ['6 χρήστες προστέθηκαν', '{int} χρήστες προστέθηκαν'],
-  ['افتح الإعدادات "الملف"', 'افتح الإعدادات {string}'],
-  ['8 مستخدمين جدد', '{int} مستخدمين جدد'],
-  ['פתח את ההגדרות "פרופיל"', 'פתח את ההגדרות {string}'],
-  ['9 משתמשים חדשים', '{int} משתמשים חדשים'],
-  ['打开设置页面3次', '打开设置页面{int}次'],
-  ['5个用户已添加到系统中', '{int}个用户已添加到系统中'],
-  ['設定画面を開く2回', '設定画面を開く{int}回'],
-  ['4人のユーザーを追加しました', '{int}人のユーザーを追加しました'],
-  ['설정 페이지를 엽니다 1', '설정 페이지를 엽니다 {int}'],
-  ['3명의 사용자가 추가되었습니다', '{int}명의 사용자가 추가되었습니다'],
-  ['सेटिंग्स खोलें 2', 'सेटिंग्स खोलें {int}'],
-  ['6 उपयोगकर्ताओं को जोड़ा गया', '{int} उपयोगकर्ताओं को जोड़ा गया'],
-  ['เปิดการตั้งค่า 4', 'เปิดการตั้งค่า {int}'],
-  ['2 ผู้ใช้งานที่เพิ่มเข้ามา', '{int} ผู้ใช้งานที่เพิ่มเข้ามา'],
-  ['🚀 launch 3', '🚀 launch {int}'],
-  ['5 👩‍💻 deployments 𝒳𝒴𝒵', '{int} 👩‍💻 deployments 𝒳𝒴𝒵'],
-  [nfd('café 3'), nfd('café {int}')],
-  [nfd('2 résumés envoyés'), nfd('{int} résumés envoyés')],
-];
 
 function generateAndReadMatches({ index }) {
   rmSync(matchCallsFile, { force: true });

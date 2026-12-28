@@ -1,36 +1,38 @@
-/** Character trie that finds the values whose prefix starts a given text. */
-type TrieNode<T> = { children?: Map<string, TrieNode<T>>; values: T[] };
+type Entry = { position: number; word: string | null };
+type TrieNode = { children?: Map<string, TrieNode>; entries?: Entry[] };
 
-export class PrefixTrie<T> {
-  private root: TrieNode<T> = { values: [] };
+export class PrefixTrie {
+  private root: TrieNode = {};
 
-  insert(prefix: string, value: T) {
+  insert(prefix: string, position: number, word: string | null) {
     let node = this.root;
-    for (const char of prefix) {
+    // A parameter can split a surrogate pair. Traverse UTF-16 units in both directions.
+    for (let i = 0; i < prefix.length; i++) {
+      const char = prefix.charAt(i);
       node.children ??= new Map();
-      node = getOrCreateChild(node.children, char);
+      let child = node.children.get(char);
+      if (!child) {
+        child = {};
+        node.children.set(char, child);
+      }
+      node = child;
     }
-    node.values.push(value);
+    node.entries ??= [];
+    node.entries.push({ position, word });
   }
 
-  /** Values whose prefix is a prefix of the text. */
-  collect(text: string): T[] {
-    const values: T[] = [];
-    let node: TrieNode<T> | undefined = this.root;
-    for (const char of text) {
-      node = node.children?.get(char);
+  collect(text: string, positions: number[]) {
+    let node: TrieNode | undefined = this.root;
+    for (let i = 0; i < text.length; i++) {
+      node = node.children?.get(text.charAt(i));
       if (!node) break;
-      values.push(...node.values);
+      if (node.entries) collectEntries(node.entries, text, positions);
     }
-    return values;
   }
 }
 
-function getOrCreateChild<T>(children: Map<string, TrieNode<T>>, char: string) {
-  let child = children.get(char);
-  if (!child) {
-    child = { values: [] };
-    children.set(char, child);
+function collectEntries(entries: Entry[], text: string, positions: number[]) {
+  for (const { position, word } of entries) {
+    if (!word || text.includes(word)) positions.push(position);
   }
-  return child;
 }

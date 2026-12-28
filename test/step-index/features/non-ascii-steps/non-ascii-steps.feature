@@ -49,7 +49,8 @@ Feature: Non-ASCII steps
     And 2 ผู้ใช้งานที่เพิ่มเข้ามา
 
   Scenario: Scenario 13
-    Given 🚀 launch 3
+    Given emoji 🚀
+    And 🚀 launch 3
     And 5 👩‍💻 deployments 𝒳𝒴𝒵
 
   Scenario: Scenario 14

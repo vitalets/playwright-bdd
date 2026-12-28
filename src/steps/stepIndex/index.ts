@@ -1,17 +1,16 @@
 /** Index for fast step-definition matching by literal prefix and required words. */
 import { matchDefinitions, StepDefinition, StepMatchInput } from '../stepDefinition';
 import { MatchedStepDefinition } from '../matchedStepDefinition';
-import { getRequiredLiterals } from './requiredLiterals';
-import { getLiteralPrefix } from './literalPrefix';
+import { getLiteralPrefix, getRequiredLiterals } from './requiredLiterals';
 import { PrefixTrie } from './prefixTrie';
 
 type StepIndex = {
   definitions: StepDefinition[];
   length: number;
-  positions: Map<StepDefinition, number>;
-  prefixTrie: PrefixTrie<StepDefinition>;
-  wordBuckets: Map<string, StepDefinition[]>;
-  scanList: StepDefinition[];
+  exact: Map<string, number[]>;
+  prefixTrie: PrefixTrie;
+  wordBuckets: Map<string, number[]>;
+  scanList: number[];
 };
 
 let stepIndex: StepIndex | null = null;
@@ -24,12 +23,14 @@ export function matchWithStepIndex(
 }
 
 function candidatesFor(index: StepIndex, stepText: string): StepDefinition[] {
-  const candidates = [...index.scanList, ...index.prefixTrie.collect(stepText)];
+  const candidates = index.scanList.concat(index.exact.get(stepText) ?? []);
+  index.prefixTrie.collect(stepText, candidates);
   for (const [word, bucket] of index.wordBuckets) {
-    if (stepText.includes(word)) candidates.push(...bucket);
+    if (!stepText.includes(word)) continue;
+    for (const position of bucket) candidates.push(position);
   }
   // Keep the registration order, so results match the scan without the index.
-  return candidates.sort((a, b) => (index.positions.get(a) ?? 0) - (index.positions.get(b) ?? 0));
+  return candidates.sort((a, b) => a - b).map((position) => index.definitions[position]);
 }
 
 function ensureIndex(definitions: StepDefinition[]) {
@@ -37,39 +38,36 @@ function ensureIndex(definitions: StepDefinition[]) {
     return stepIndex;
   }
   // Save the index only when every expression compiles. One bad pattern must not hide later steps.
-  const nextIndex = buildIndex(definitions);
-  stepIndex = nextIndex;
-  return nextIndex;
+  stepIndex = buildIndex(definitions);
+  return stepIndex;
 }
 
 function buildIndex(definitions: StepDefinition[]): StepIndex {
   const index: StepIndex = {
     definitions,
     length: definitions.length,
-    positions: new Map(definitions.map((definition, position) => [definition, position])),
+    exact: new Map(),
     prefixTrie: new PrefixTrie(),
     wordBuckets: new Map(),
     scanList: [],
   };
-  definitions.forEach((definition) => addToIndex(index, definition));
+  definitions.forEach((definition, position) => addToIndex(index, definition, position));
   return index;
 }
 
-function addToIndex(index: StepIndex, definition: StepDefinition) {
-  // A literal prefix narrows candidates the most: only definitions on the step text's path are tried.
-  const prefix = getLiteralPrefix(definition);
-  if (prefix) {
-    index.prefixTrie.insert(prefix, definition);
-    return;
-  }
-  const word = pickLongest(getRequiredLiterals(definition));
-  if (!word) {
-    index.scanList.push(definition);
-    return;
-  }
-  const bucket = index.wordBuckets.get(word);
-  if (bucket) bucket.push(definition);
-  else index.wordBuckets.set(word, [definition]);
+function addToIndex(index: StepIndex, definition: StepDefinition, position: number) {
+  const { prefix, exact } = getLiteralPrefix(definition);
+  if (exact) return addToBucket(index.exact, prefix, position);
+  const word = pickLongest(getRequiredLiterals(definition), prefix);
+  if (prefix) return index.prefixTrie.insert(prefix, position, word);
+  if (word) return addToBucket(index.wordBuckets, word, position);
+  index.scanList.push(position);
+}
+
+function addToBucket(buckets: Map<string, number[]>, key: string, position: number) {
+  const bucket = buckets.get(key);
+  if (bucket) bucket.push(position);
+  else buckets.set(key, [position]);
 }
 
 // Shorter words are shared by too many definitions to shrink the candidate set.
@@ -77,18 +75,12 @@ const MIN_INDEX_WORD_LENGTH = 8;
 // Letters and combining marks from any script, so words such as "configurações" or "उपयोगकर्ताओं" are not split.
 const LONG_WORD = new RegExp(`\\p{L}[\\p{L}\\p{M}\\p{N}]{${MIN_INDEX_WORD_LENGTH - 1},}`, 'gu');
 
-function pickLongest(literals: string[]): string | null {
-  return longestWord(literals.flatMap(longWords));
-}
-
-function longWords(text: string): string[] {
-  return text.match(LONG_WORD) ?? [];
-}
-
-function longestWord(words: string[]): string | null {
+function pickLongest(literals: string[], prefix: string): string | null {
+  // Words already guaranteed by the prefix cannot distinguish definitions sharing it.
   let best = '';
+  const words = literals.flatMap((literal) => literal.match(LONG_WORD) ?? []);
   for (const word of words) {
-    if (word.length > best.length) best = word;
+    if (word.length > best.length && !prefix.includes(word)) best = word;
   }
   return best || null;
 }

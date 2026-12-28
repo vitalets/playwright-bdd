@@ -29,7 +29,8 @@ Given('सेटिंग्स खोलें {int}', ({}) => {});
 Given('{int} उपयोगकर्ताओं को जोड़ा गया', ({}) => {});
 Given('เปิดการตั้งค่า {int}', ({}) => {});
 Given('{int} ผู้ใช้งานที่เพิ่มเข้ามา', ({}) => {});
-Given('🚀 launch {int}', ({}) => {});
+Given('emoji \uD83D{}', ({}) => {});
+Given('🚀 launch {int}( satellites)', ({}) => {});
 Given('{int} 👩‍💻 deployments 𝒳𝒴𝒵', ({}) => {});
 // NFD patterns are escaped so editors and formatters keep them decomposed.
 Given('cafe\u0301 {int}', ({}) => {});

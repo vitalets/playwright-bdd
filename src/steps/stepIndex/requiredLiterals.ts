@@ -11,6 +11,23 @@ export function getRequiredLiterals(definition: StepDefinition): string[] {
     : getCucumberExprRequiredLiterals((definition.expression as CucumberExpression).ast);
 }
 
+export function getLiteralPrefix(definition: StepDefinition) {
+  // BDD Expressions and RegExp patterns use the word index: their leading text can be optional or flexible.
+  if (typeof definition.pattern !== 'string' || definition.usesBddExpression()) {
+    return { prefix: '', exact: false };
+  }
+  return leadingText((definition.expression as CucumberExpression).ast.nodes ?? []);
+}
+
+function leadingText(nodes: readonly Node[]) {
+  let prefix = '';
+  for (const node of nodes) {
+    if (node.type !== NodeType.text) return { prefix, exact: false };
+    prefix += node.text();
+  }
+  return { prefix, exact: true };
+}
+
 function getBddExprRequiredLiterals(node: BddNode): string[] {
   // Block arguments can restrict which branches match, so only use literals shared across all branches.
   switch (node.kind) {
