@@ -53,9 +53,19 @@ List of all steps (4):
 * When I remove todo {string}
 * Then visible todos count is {int}
 ```
+
+Use `--with-locations` to include the source location of each step definition. Testers can use these locations to find the implementation, and AI coding agents can use them to read the step definition and any comments describing it:
+
+```sh
+npx bddgen export --with-locations
+```
+
+Paths are relative to the current working directory, followed by the line and column numbers, for example `* Given I am on todo page # steps/steps.ts:5:1`. By default, identical step texts are listed once. With `--with-locations`, identical step texts defined in different locations are listed separately, while the same definition shared by multiple projects is still listed once. The `--unused-steps` table always includes the file and line of each unused step.
+
 #### Options
 * `--config` - path to Playwright config
 * `--unused-steps` - output only unused steps
+* `--with-locations` - include the file, line and column of each step definition
 
 ## `bddgen clear-locks`
 
