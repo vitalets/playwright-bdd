@@ -104,6 +104,10 @@ export class StepDefinition {
     return this.options.location.line;
   }
 
+  get column() {
+    return this.options.location.column;
+  }
+
   get customTest() {
     return this.options.customTest;
   }

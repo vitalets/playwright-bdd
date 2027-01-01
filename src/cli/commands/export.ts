@@ -15,12 +15,14 @@ const logger = new Logger({ verbose: true });
 
 type ExportCommandOptions = ConfigOption & {
   unusedSteps?: boolean;
+  withLocations?: boolean;
 };
 
 export const exportCommand = new Command('export')
   .description('Prints step definitions')
   .configureHelp({ showGlobalOptions: true })
   .option('--unused-steps', 'Output only unused steps')
+  .option('--with-locations', 'Include the file, line and column of each step definition')
   .action(async () => {
     const opts = exportCommand.optsWithGlobals<ExportCommandOptions>();
     const { resolvedConfigFile } = await loadPlaywrightConfig(opts.config);
@@ -30,17 +32,21 @@ export const exportCommand = new Command('export')
     if (opts.unusedSteps) {
       await showUnusedStepsForConfigs(configs);
     } else {
-      await showStepsForConfigs(configs);
+      await showStepsForConfigs(configs, Boolean(opts.withLocations));
     }
   });
 
-async function showStepsForConfigs(configs: BDDConfig[]) {
+async function showStepsForConfigs(configs: BDDConfig[], withLocations: boolean) {
   // here we don't need workers (as in test command) because if some step files
   // are already in node cache, we collected them.
   const steps = new Set<string>();
   const tasks = configs.map(async (config) => {
     const stepDefinitions = await new TestFilesGenerator(config).extractSteps();
-    stepDefinitions.forEach((s) => steps.add(`* ${formatStepText(s)}`));
+    stepDefinitions.forEach((s) => {
+      const text = `* ${formatStepText(s)}`;
+      // Identical patterns in different definitions each need their own source location.
+      steps.add(withLocations ? `${text} # ${formatStepLocation(s)}:${s.column}` : text);
+    });
   });
 
   await Promise.all(tasks);
