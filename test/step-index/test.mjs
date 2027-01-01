@@ -24,14 +24,13 @@ test(`${testDir.name}: selects step candidates by longest word`, () => {
   });
   expectStepMatchCalls('open LongestWord', {
     matched: ['open LongestWord'],
-    tried: [
+    tried: ['^LongestWord$', 'abcdefghij{foo|bar}', 'read LongestWord:body{DocString}'],
+    skipped: [
+      'open :OtherWord',
       'close OtherWord LongestWord',
       'use LongestWord via PrimaryAction/SecondaryAction',
-      '^LongestWord$',
-      'abcdefghij{foo|bar}',
-      'read LongestWord:body{DocString}',
+      'choose [CommonWord first/CommonWord second]',
     ],
-    skipped: ['open :OtherWord', 'choose [CommonWord first/CommonWord second]'],
   });
   expectStepMatchCalls('open :OtherWord', {
     matched: ['open :OtherWord'],
@@ -76,8 +75,84 @@ test(`${testDir.name}: selects step candidates by longest word`, () => {
   });
   expectStepMatchCalls('read LongestWord', {
     matched: ['read LongestWord:body{DocString}'],
-    tried: ['close OtherWord LongestWord'],
-    skipped: ['open :OtherWord'],
+    tried: ['^LongestWord$'],
+    skipped: ['open :OtherWord', 'close OtherWord LongestWord'],
+  });
+});
+
+test(`${testDir.name}: selects step candidates by literal prefix`, () => {
+  execPlaywrightTest(testDir.name, {
+    cmd: BDDGEN_CMD,
+    env: {
+      FEATURES: 'features/literal-prefix-search/literal-prefix-search.feature',
+      STEPS: 'features/literal-prefix-search/steps.ts',
+    },
+  });
+  expectStepMatchCalls('abro as configurações "Ponto"', {
+    matched: ['abro as configurações {string}'],
+    tried: ['{int} itens'],
+    skipped: ['abro as configurações de férias', 'fecho as configurações', '{int} lançamentos'],
+  });
+  expectStepMatchCalls('set 3 for setting0002', {
+    matched: ['set {int} for setting0002'],
+    tried: ['{int} itens'],
+    skipped: ['set {int} for setting0001', 'set {int} for setting0003'],
+  });
+  expectStepMatchCalls('3 lançamentos', {
+    matched: ['{int} lançamentos'],
+    tried: ['{int} itens'],
+    skipped: [
+      'abro as configurações {string}',
+      'abro as configurações de férias',
+      'fecho as configurações',
+    ],
+  });
+});
+
+test(`${testDir.name}: reports ambiguous matches in registration order`, () => {
+  for (const stepIndex of ['on', 'off']) {
+    execPlaywrightTestWithError(
+      testDir.name,
+      [
+        'Multiple definitions matched scenario step.',
+        /'\{int\} configurações'.*\n.*'3 \{word\}'.*\n.*'3 configurações'.*\n.*'\^3 configurações\$'/,
+      ],
+      {
+        cmd: BDDGEN_CMD,
+        env: {
+          FEATURES: 'features/ambiguity/ambiguity.feature',
+          STEPS: 'features/ambiguity/steps.ts',
+          STEP_INDEX: stepIndex,
+        },
+      },
+    );
+  }
+});
+
+test(`${testDir.name}: matches non-ASCII steps as the full scan does`, () => {
+  const indexed = generateAndReadMatches({ index: true });
+  expectStepMatchCalls('打开设置页面3次', {
+    matched: ['打开设置页面{int}次'],
+    tried: [],
+    skipped: ['打开设置页面'],
+  });
+  const scanned = generateAndReadMatches({ index: false });
+  expect(indexed).toEqual(scanned);
+  expect(Object.keys(indexed)).toHaveLength(29);
+  for (const matches of Object.values(indexed)) expect(matches).toHaveLength(1);
+  expect(indexed['emoji 🚀']).toEqual(['emoji \uD83D{}']);
+});
+
+test(`${testDir.name}: reports NFD steps for NFC definitions as missing with and without the index`, () => {
+  ['on', 'off'].forEach((stepIndex) => {
+    execPlaywrightTestWithError(testDir.name, ['Missing step definitions: 2'], {
+      cmd: BDDGEN_CMD,
+      env: {
+        FEATURES: 'features/non-ascii-steps/nfd-steps.feature',
+        STEPS: 'features/non-ascii-steps/steps.ts',
+        STEP_INDEX: stepIndex,
+      },
+    });
   });
 });
 
@@ -118,6 +193,24 @@ test(`${testDir.name}: runs the matched steps with their captured arguments`, ()
   ]);
 });
 
+function generateAndReadMatches({ index }) {
+  rmSync(matchCallsFile, { force: true });
+  execPlaywrightTest(testDir.name, {
+    cmd: BDDGEN_CMD,
+    env: {
+      FEATURES: 'features/non-ascii-steps/non-ascii-steps.feature',
+      STEPS: 'features/non-ascii-steps/steps.ts',
+      STEP_INDEX: index ? 'on' : 'off',
+    },
+  });
+  const calls = JSON.parse(testDir.getFileContents(matchCallsFile));
+  return Object.fromEntries(
+    Object.entries(calls).map(([step, patterns]) => [
+      step,
+      Object.keys(patterns).filter((pattern) => patterns[pattern].matches > 0),
+    ]),
+  );
+}
 function expectStepMatchCalls(stepText, { matched, tried, skipped }) {
   const calls = JSON.parse(testDir.getFileContents(matchCallsFile));
   expectPatterns(matched, 'matched', { calls: 1, matches: 1 });
